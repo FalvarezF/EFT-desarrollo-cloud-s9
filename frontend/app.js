@@ -1,4 +1,4 @@
-const API_URL = "http://localhost:8083/bff";
+const API_URL = `${window.location.protocol}//${window.location.hostname}:8083/bff`;
 
 let events = [];
 let selectedEvent = null;

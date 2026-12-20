@@ -1,0 +1,213 @@
+name: Build and deploy venta-eventos
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: venta-eventos-production
+  cancel-in-progress: false
+
+jobs:
+  build-and-push:
+    name: Build and push Docker images
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+          cache-dependency-path: |
+            event-service/pom.xml
+            purchase-service/pom.xml
+            ticket-bff/pom.xml
+
+      - name: Test event service
+        working-directory: event-service
+        run: ./mvnw test
+
+      - name: Test purchase service
+        working-directory: purchase-service
+        run: ./mvnw test
+
+      - name: Test ticket BFF
+        working-directory: ticket-bff
+        run: ./mvnw test
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build and push event service
+        uses: docker/build-push-action@v6
+        with:
+          context: ./event-service
+          file: ./event-service/Dockerfile
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: |
+            ${{ secrets.DOCKERHUB_USERNAME }}/event-service:${{ github.sha }}
+            ${{ secrets.DOCKERHUB_USERNAME }}/event-service:latest
+
+      - name: Build and push purchase service
+        uses: docker/build-push-action@v6
+        with:
+          context: ./purchase-service
+          file: ./purchase-service/Dockerfile
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: |
+            ${{ secrets.DOCKERHUB_USERNAME }}/purchase-service:${{ github.sha }}
+            ${{ secrets.DOCKERHUB_USERNAME }}/purchase-service:latest
+
+      - name: Build and push ticket BFF
+        uses: docker/build-push-action@v6
+        with:
+          context: ./ticket-bff
+          file: ./ticket-bff/Dockerfile
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: |
+            ${{ secrets.DOCKERHUB_USERNAME }}/ticket-bff:${{ github.sha }}
+            ${{ secrets.DOCKERHUB_USERNAME }}/ticket-bff:latest
+
+      - name: Build and push frontend
+        uses: docker/build-push-action@v6
+        with:
+          context: ./frontend
+          file: ./frontend/Dockerfile
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: |
+            ${{ secrets.DOCKERHUB_USERNAME }}/frontend:${{ github.sha }}
+            ${{ secrets.DOCKERHUB_USERNAME }}/frontend:latest
+
+  deploy-ec2:
+    name: Deploy to EC2
+    runs-on: ubuntu-latest
+    needs: build-and-push
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Deploy to EC2
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+          IMAGE_TAG: ${{ github.sha }}
+          RABBITMQ_USER: ${{ secrets.RABBITMQ_USER }}
+          RABBITMQ_PASSWORD: ${{ secrets.RABBITMQ_PASSWORD }}
+          MYSQL_ROOT_PASSWORD: ${{ secrets.MYSQL_ROOT_PASSWORD }}
+          MYSQL_PASSWORD: ${{ secrets.MYSQL_PASSWORD }}
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+          EC2_KNOWN_HOSTS: ${{ secrets.EC2_KNOWN_HOSTS }}
+          EC2_PORT: ${{ secrets.EC2_PORT }}
+          EC2_SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
+          EC2_USER: ${{ secrets.EC2_USER }}
+
+        run: |
+          set -euo pipefail
+
+          required=(
+            DOCKERHUB_USERNAME
+            DOCKERHUB_TOKEN
+            RABBITMQ_USER
+            RABBITMQ_PASSWORD
+            MYSQL_ROOT_PASSWORD
+            MYSQL_PASSWORD
+            EC2_HOST
+            EC2_KNOWN_HOSTS
+            EC2_PORT
+            EC2_SSH_KEY
+            EC2_USER
+          )
+
+          for name in "${required[@]}"; do
+            if [[ -z "${!name}" ]]; then
+              echo "::error::Required GitHub secret is missing: $name"
+              exit 1
+            fi
+          done
+
+          case "$DOCKERHUB_USERNAME" in
+            *[!a-zA-Z0-9._-]*)
+              echo "::error::DOCKERHUB_USERNAME contains unsupported characters"
+              exit 1
+              ;;
+          esac
+
+          printf '%s\n' "$EC2_SSH_KEY" > "$RUNNER_TEMP/ec2_key"
+          printf '%s\n' "$EC2_KNOWN_HOSTS" > "$RUNNER_TEMP/known_hosts"
+          chmod 600 "$RUNNER_TEMP/ec2_key" "$RUNNER_TEMP/known_hosts"
+
+          ssh_options=(
+            -i "$RUNNER_TEMP/ec2_key"
+            -o BatchMode=yes
+            -o IdentitiesOnly=yes
+            -o StrictHostKeyChecking=yes
+            -o "UserKnownHostsFile=$RUNNER_TEMP/known_hosts"
+          )
+
+          ssh -p "$EC2_PORT" "${ssh_options[@]}" "$EC2_USER@$EC2_HOST" \
+            'mkdir -p ~/venta-eventos-deploy && chmod 700 ~/venta-eventos-deploy && command -v docker >/dev/null && docker compose version'
+
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+
+          values = {
+              "DOCKERHUB_USERNAME": os.environ["DOCKERHUB_USERNAME"],
+              "IMAGE_TAG": os.environ["IMAGE_TAG"],
+              "RABBITMQ_USER": os.environ["RABBITMQ_USER"],
+              "RABBITMQ_PASSWORD": os.environ["RABBITMQ_PASSWORD"],
+              "MYSQL_ROOT_PASSWORD": os.environ["MYSQL_ROOT_PASSWORD"],
+              "MYSQL_PASSWORD": os.environ["MYSQL_PASSWORD"],
+          }
+
+          deploy_env = Path(os.environ["RUNNER_TEMP"]) / "deploy.env"
+          deploy_env.write_text(
+              "".join(
+                  f"{name}={value.replace(chr(10), '').replace(chr(13), '')}\n"
+                  for name, value in values.items()
+              ),
+              encoding="utf-8",
+          )
+          deploy_env.chmod(0o600)
+          PY
+
+          scp -P "$EC2_PORT" "${ssh_options[@]}" \
+            docker-compose.ec2.yml \
+            "$EC2_USER@$EC2_HOST:~/venta-eventos-deploy/docker-compose.ec2.yml"
+
+          scp -p -P "$EC2_PORT" "${ssh_options[@]}" \
+            "$RUNNER_TEMP/deploy.env" \
+            "$EC2_USER@$EC2_HOST:~/venta-eventos-deploy/.env"
+
+          ssh -p "$EC2_PORT" "${ssh_options[@]}" "$EC2_USER@$EC2_HOST" \
+            'chmod 600 ~/venta-eventos-deploy/.env'
+
+          remote_command="docker login --username '$DOCKERHUB_USERNAME' --password-stdin && cd ~/venta-eventos-deploy && docker compose -f docker-compose.ec2.yml pull && docker compose -f docker-compose.ec2.yml up -d --remove-orphans; deploy_status=\$?; docker logout >/dev/null 2>&1 || true; exit \$deploy_status"
+
+          printf '%s' "$DOCKERHUB_TOKEN" | \
+            ssh -p "$EC2_PORT" "${ssh_options[@]}" \
+              "$EC2_USER@$EC2_HOST" "$remote_command"
