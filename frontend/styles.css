@@ -1,0 +1,196 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, Helvetica, sans-serif;
+    background: #f4f6fb;
+    color: #20243a;
+}
+
+.container {
+    width: 90%;
+    max-width: 1200px;
+    margin: auto;
+}
+
+/* ENCABEZADO */
+
+header {
+    background: linear-gradient(135deg, #171c3b, #3949ab);
+    color: white;
+    padding: 35px 0;
+}
+
+header h1 {
+    font-size: 32px;
+    margin-bottom: 8px;
+}
+
+header p {
+    color: #dce1ff;
+}
+
+/* BIENVENIDA */
+
+.welcome {
+    padding: 40px 0 25px;
+}
+
+.welcome h2 {
+    font-size: 28px;
+    margin-bottom: 10px;
+}
+
+.welcome p {
+    color: #697087;
+}
+
+/* EVENTOS */
+
+.events-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 25px;
+    margin-bottom: 50px;
+}
+
+.event-card {
+    background: white;
+    border-radius: 14px;
+    padding: 25px;
+    box-shadow: 0 5px 20px rgba(0, 0, 0, 0.07);
+    transition: transform 0.2s;
+}
+
+.event-card:hover {
+    transform: translateY(-5px);
+}
+
+.event-card h3 {
+    color: #303f9f;
+    font-size: 21px;
+    margin-bottom: 15px;
+}
+
+.event-card p {
+    color: #626a80;
+    margin-bottom: 12px;
+    line-height: 1.5;
+}
+
+.event-price {
+    font-size: 22px;
+    font-weight: bold;
+    color: #20243a;
+    margin: 18px 0;
+}
+
+button {
+    background: #3949ab;
+    color: white;
+    border: none;
+    padding: 13px 20px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 15px;
+    font-weight: bold;
+    transition: background 0.2s;
+}
+
+button:hover {
+    background: #283593;
+}
+
+/* FORMULARIO DE COMPRA */
+
+.purchase-section {
+    background: white;
+    padding: 30px;
+    border-radius: 14px;
+    box-shadow: 0 5px 20px rgba(0, 0, 0, 0.07);
+    margin-bottom: 50px;
+}
+
+.purchase-section h2 {
+    margin-bottom: 25px;
+    color: #303f9f;
+}
+
+.purchase-section label {
+    display: block;
+    margin: 15px 0 8px;
+    font-weight: bold;
+}
+
+.purchase-section input {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #ccd1df;
+    border-radius: 8px;
+    font-size: 15px;
+}
+
+.purchase-summary {
+    background: #f4f6fb;
+    padding: 20px;
+    border-radius: 10px;
+    margin: 25px 0;
+}
+
+.purchase-summary p {
+    margin-bottom: 12px;
+}
+
+#purchase-result {
+    margin-top: 20px;
+    font-weight: bold;
+}
+
+.success {
+    background: #e3f7e9;
+    color: #18743a;
+    padding: 18px;
+    border-radius: 8px;
+}
+
+.error {
+    background: #fde8e8;
+    color: #a52828;
+    padding: 18px;
+    border-radius: 8px;
+}
+
+.hidden {
+    display: none;
+}
+
+/* PIE DE PAGINA */
+
+footer {
+    background: #171c3b;
+    color: white;
+    text-align: center;
+    padding: 25px;
+    line-height: 1.8;
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 600px) {
+
+    header h1 {
+        font-size: 26px;
+    }
+
+    .welcome h2 {
+        font-size: 23px;
+    }
+
+    .purchase-section {
+        padding: 20px;
+    }
+
+}
