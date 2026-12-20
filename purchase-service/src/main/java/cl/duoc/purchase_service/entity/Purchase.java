@@ -36,6 +36,9 @@ public class Purchase {
     @Column(name = "created_at")
     private LocalDateTime createdAt = LocalDateTime.now();
 
+    @Column(name = "ticket_pdf_key")
+    private String ticketPdfKey;
+
     public Purchase() {
     }
 
@@ -109,5 +112,13 @@ public class Purchase {
 
     public void setCreatedAt(LocalDateTime createdAt) {
         this.createdAt = createdAt;
+    }
+
+    public String getTicketPdfKey() {
+        return ticketPdfKey;
+    }
+
+    public void setTicketPdfKey(String ticketPdfKey) {
+        this.ticketPdfKey = ticketPdfKey;
     }
 }

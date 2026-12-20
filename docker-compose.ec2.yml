@@ -58,6 +58,8 @@ services:
       SPRING_RABBITMQ_PORT: 5672
       SPRING_RABBITMQ_USERNAME: ${RABBITMQ_USER}
       SPRING_RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
+      AWS_REGION: us-east-1
+      AWS_S3_BUCKET: eft-venta-eventos-tickets
     depends_on:
       mysql:
         condition: service_healthy
