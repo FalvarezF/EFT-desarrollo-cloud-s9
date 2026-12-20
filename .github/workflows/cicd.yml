@@ -35,15 +35,15 @@ jobs:
 
       - name: Test event service
         working-directory: event-service
-        run: ./mvnw test
+        run: mvn -B test
 
       - name: Test purchase service
         working-directory: purchase-service
-        run: ./mvnw test
+        run: mvn -B test
 
       - name: Test ticket BFF
         working-directory: ticket-bff
-        run: ./mvnw test
+        run: mvn -B test
 
       - name: Set up QEMU
         uses: docker/setup-qemu-action@v3
