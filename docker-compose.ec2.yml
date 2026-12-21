@@ -3,11 +3,13 @@ services:
     image: mysql:8.4
     container_name: venta-eventos-mysql
     restart: unless-stopped
+    mem_limit: 384m
     environment:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
       MYSQL_PASSWORD: ${MYSQL_PASSWORD}
       MYSQL_DATABASE: venta_eventos
       MYSQL_USER: venta_eventos
+    command: ["--innodb-buffer-pool-size=128M"]
     volumes:
       - mysql_data:/var/lib/mysql
     healthcheck:
@@ -21,9 +23,11 @@ services:
     image: rabbitmq:4-management
     container_name: venta-eventos-rabbitmq
     restart: unless-stopped
+    mem_limit: 256m
     environment:
       RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER}
       RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD}
+      RABBITMQ_VM_MEMORY_HIGH_WATERMARK: 40%
     volumes:
       - rabbitmq_data:/var/lib/rabbitmq
     healthcheck:
@@ -36,7 +40,9 @@ services:
     image: ${DOCKERHUB_USERNAME}/event-service:${IMAGE_TAG}
     container_name: venta-eventos-event-service
     restart: unless-stopped
+    mem_limit: 256m
     environment:
+      JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=50.0 -XX:InitialRAMPercentage=25.0"
       SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/venta_eventos?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&characterEncoding=UTF-8
       SPRING_DATASOURCE_USERNAME: venta_eventos
       SPRING_DATASOURCE_PASSWORD: ${MYSQL_PASSWORD}
@@ -50,7 +56,9 @@ services:
     image: ${DOCKERHUB_USERNAME}/purchase-service:${IMAGE_TAG}
     container_name: venta-eventos-purchase-service
     restart: unless-stopped
+    mem_limit: 256m
     environment:
+      JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=50.0 -XX:InitialRAMPercentage=25.0"
       SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/venta_eventos?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&characterEncoding=UTF-8
       SPRING_DATASOURCE_USERNAME: venta_eventos
       SPRING_DATASOURCE_PASSWORD: ${MYSQL_PASSWORD}
@@ -72,7 +80,9 @@ services:
     image: ${DOCKERHUB_USERNAME}/ticket-bff:${IMAGE_TAG}
     container_name: venta-eventos-ticket-bff
     restart: unless-stopped
+    mem_limit: 256m
     environment:
+      JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=50.0 -XX:InitialRAMPercentage=25.0"
       APP_SERVICES_EVENT_SERVICE: http://event-service:8081
       SPRING_RABBITMQ_HOST: rabbitmq
       SPRING_RABBITMQ_PORT: 5672
@@ -90,6 +100,7 @@ services:
     image: ${DOCKERHUB_USERNAME}/frontend:${IMAGE_TAG}
     container_name: venta-eventos-frontend
     restart: unless-stopped
+    mem_limit: 64m
     depends_on:
       - ticket-bff
     ports:
