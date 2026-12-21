@@ -233,7 +233,7 @@ jobs:
           ssh -p "$EC2_PORT" "${ssh_options[@]}" "$EC2_USER@$EC2_HOST" \
             'chmod 600 ~/venta-eventos-deploy/.env'
 
-          remote_command="docker login --username '$DOCKERHUB_USERNAME' --password-stdin && cd ~/venta-eventos-deploy && docker compose -f docker-compose.ec2.yml pull && docker compose -f docker-compose.ec2.yml up -d mysql rabbitmq && until docker inspect --format '{{.State.Health.Status}}' venta-eventos-mysql 2>/dev/null | grep -q healthy; do sleep 5; done && until docker inspect --format '{{.State.Health.Status}}' venta-eventos-rabbitmq 2>/dev/null | grep -q healthy; do sleep 5; done && docker compose -f docker-compose.ec2.yml up -d event-service purchase-service ticket-bff frontend --remove-orphans; deploy_status=\$?; docker logout >/dev/null 2>&1 || true; exit \$deploy_status"
+          remote_command="docker login --username '$DOCKERHUB_USERNAME' --password-stdin && cd ~/venta-eventos-deploy && docker compose -f docker-compose.ec2.yml pull && docker compose -f docker-compose.ec2.yml up -d --remove-orphans; deploy_status=\$?; docker logout >/dev/null 2>&1 || true; exit \$deploy_status"
 
           printf '%s' "$DOCKERHUB_TOKEN" | \
             ssh -p "$EC2_PORT" "${ssh_options[@]}" \
