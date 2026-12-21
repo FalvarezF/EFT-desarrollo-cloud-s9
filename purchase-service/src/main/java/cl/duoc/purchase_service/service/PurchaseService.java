@@ -43,6 +43,12 @@ public class PurchaseService {
         return purchaseRepository.save(purchase);
     }
 
+    @Transactional
+    public Purchase attachTicketPdf(Purchase purchase, String ticketPdfKey) {
+        purchase.setTicketPdfKey(ticketPdfKey);
+        return purchaseRepository.save(purchase);
+    }
+
     // Consultar todas las compras
     public List<Purchase> getAllPurchases() {
         return purchaseRepository.findAll();
