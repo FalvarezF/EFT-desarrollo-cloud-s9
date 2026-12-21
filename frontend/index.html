@@ -1,26 +1,33 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="es">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
     <title>Venta de Eventos</title>
-
     <link rel="stylesheet" href="styles.css">
 </head>
-
 <body>
 
     <header>
         <div class="container">
             <h1>EventTickets</h1>
             <p>Encuentra tu próximo evento favorito</p>
+
+            <div id="auth-container">
+                <button id="login-button" type="button">
+                    Iniciar sesión con Microsoft
+                </button>
+
+                <button id="logout-button" type="button" class="hidden">
+                    Cerrar sesión
+                </button>
+
+                <p id="user-info"></p>
+            </div>
         </div>
     </header>
 
     <main class="container">
-
         <section class="welcome">
             <h2>Próximos eventos</h2>
             <p>Explora nuestros eventos disponibles y reserva tus entradas.</p>
@@ -31,11 +38,9 @@
         </section>
 
         <section id="purchase-section" class="purchase-section hidden">
-
             <h2>Comprar entradas</h2>
 
             <form id="purchase-form">
-
                 <label for="userId">Nombre de usuario</label>
                 <input type="text" id="userId" placeholder="Ej: usuario003" required>
 
@@ -49,13 +54,10 @@
                 </div>
 
                 <button type="submit">Confirmar compra</button>
-
             </form>
 
             <div id="purchase-result"></div>
-
         </section>
-
     </main>
 
     <footer>
@@ -63,7 +65,6 @@
         <p>Proyecto Cloud Native</p>
     </footer>
 
-    <script src="app.js"></script>
-
+    <script src="app.bundle.js"></script>
 </body>
 </html>
